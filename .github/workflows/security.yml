@@ -1,0 +1,79 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Dependency Security (pip-audit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+
+      - name: Run pip-audit on requirements.txt
+        run: |
+          # CVE-2026-137940 (Pillow ImageMath DIV_I/MOD_I on crafted TIFFs) has no PyPI fix yet (latest is 13.0.0; fix slated for 13.1.0).
+          # Pillow is a transitive dependency of matplotlib; this project neither accepts untrusted TIFFs nor uses ImageMath.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+  security-review:
+    name: Security Review (Bandit & Ruff S)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install Bandit and Ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit ruff
+
+      - name: Extract notebook code and run Bandit
+        run: |
+          python -c "import json, os, pathlib; nb = json.loads(pathlib.Path('urban-aqi-prediction.ipynb').read_text(encoding='utf-8')); src = '\n\n'.join(''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code'); pathlib.Path(os.environ['RUNNER_TEMP'], 'notebook_code.py').write_text(src, encoding='utf-8')"
+          bandit -c pyproject.toml -ll "$RUNNER_TEMP/notebook_code.py"
+
+      - name: Run Ruff security rules on notebook
+        run: ruff check --select S --ignore S101,S301,S403 urban-aqi-prediction.ipynb
+
+  secret-scanning:
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

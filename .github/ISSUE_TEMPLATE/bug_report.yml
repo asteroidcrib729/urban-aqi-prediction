@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a bug in the notebook, dataset validation, model, or visualizations.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clearly describe the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: List steps, cells, or inputs to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Output / Traceback
+      render: shell
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and IDE/Jupyter version.
+      placeholder: "Windows 11, Python 3.14.7, VS Code"
