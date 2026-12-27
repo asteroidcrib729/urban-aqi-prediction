@@ -1,150 +1,120 @@
 # Pakistan Air Quality & Winter Smog Forecasting
 
-End-to-end exploratory data analysis, leak-free next-day (`t+1`) **PM2.5**
-(`LinearRegression`) and **Winter Smog Episode** (`LogisticRegression`)
-forecasting across **30 major Pakistani cities**, and an interactive city
-monitoring dashboard unified in a single Jupyter notebook.
+[![CI](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/codeql.yml/badge.svg)](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/codeql.yml)
+[![Security](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/security.yml/badge.svg)](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/security.yml)
+[![Pages](https://github.com/asteroidcrib729/urban-aqi-prediction/actions/workflows/pages.yml/badge.svg)](https://asteroidcrib729.github.io/urban-aqi-prediction/)
+[![Python 3.14.7](https://img.shields.io/badge/python-3.14.7-blue.svg)](.python-version)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-## Project Structure
+End-to-end **PM2.5** and **Winter Smog Episode** forecasting (`t+1`) across
+**30 major Pakistani cities** combining Copernicus CAMS air quality data with
+ECMWF ERA5 historical weather, packaged in a single validated Jupyter notebook
+with an interactive Folium map.
 
-- `urban-aqi-prediction.ipynb` - Unified end-to-end notebook covering:
-  1. **Environment Setup, Data Acquisition & Validation** - Loads
-     `dataset/pakistan_air_quality_daily.csv` (or automatically fetches &
-     aggregates Open-Meteo CAMS + ERA5 data when missing/corrupt or when
-     `REFRESH_DATASET = True`), enforces schema/range/null invariants with
-     comprehensive edge-case exception handling, parses dates (`%Y-%m-%d`),
-     encodes `city_id` (`0-29`), and derives meteorological inversion and
-     calendar features (`temp_range`, `dew_point_spread`, `month`,
-     `day_of_week`, `day_of_year`).
-  2. **Exploratory Data Analysis & Winter Smog Seasonality** - Inspects CAMS
-     pollutant and ERA5 weather correlations with `pm2_5_mean`, Pakistan PM2.5
-     AQI category distribution, winter smog (`Nov-Feb`) vs. non-winter mean
-     PM2.5 across top cities (`visualizations/eda_overview.png`), and
-     single-city PACF (`Lahore`, `visualizations/lahore_pacf.png`).
-  3. **City-Grouped Feature Engineering & Dual Modeling** - Builds `88`
-     leak-free `city_id`-grouped lag (`1, 2, 3` days) and rolling (`3, 7` days)
-     features, splits chronologically per city (`80/10/10`), trains
-     `LinearRegression` for next-day `pm2_5_mean` (`t+1`) and a balanced
-     `LogisticRegression` pipeline for next-day smog episodes
-     (`PM2.5 >= 55.5 µg/m³`), evaluates overall, winter-smog, and per-city
-     diagnostics (`visualizations/model_evaluation.png`,
-     `visualizations/winter_smog_city_ranking.png`), and saves
-     `model/pakistan_aqi_smog_models.pkl`.
-  4. **Interactive Pakistan City & Winter Smog Dashboard (`ipywidgets` +
-     `folium`)** - Displays next-day `PM2.5` forecast, winter smog risk
-     probability (`%`), 30-day actual vs. predicted chart
-     (`visualizations/city_dashboard_overview.png`), top-6 correlations, an
-     all-city forecast table, and a 30-city Folium map (`Esri.WorldTopoMap`)
-     exported to `visualizations/pakistan_air_quality_map.html`.
-- `dataset/`
-  - `pakistan_air_quality_daily.csv` - Unified daily air quality & ERA5 weather
-    dataset (`47,190` rows x `29` columns, `2022-08-05` to `2026-11-24`, `30`
-    Pakistani cities across all provinces/territories, `0` missing values),
-    fetched from Open-Meteo ([CAMS Air Quality](https://open-meteo.com/en/docs/air-quality-api)
-    and [ERA5 Historical Weather](https://open-meteo.com/en/docs/historical-weather-api)).
-- `model/`
-  - `pakistan_aqi_smog_models.pkl` - Serialized model bundle (`pm25_model`,
-    `smog_classifier`, `feature_columns`, `city_map`, `smog_threshold_ugm3`).
-- `visualizations/`
-  - `eda_overview.png` - Pollutant/weather correlations, Pakistan PM2.5 AQI
-    category distribution, and top 12 cities winter smog vs. non-winter PM2.5.
-  - `lahore_pacf.png` - Single-city partial autocorrelation plots for
-    `pm2_5_mean` and `pm10_mean` (`Lahore`).
-  - `model_evaluation.png` - Validation/test actual vs. predicted scatter plots,
-    residuals, and smog episode classifier ROC curves.
-  - `winter_smog_city_ranking.png` - Per-city winter smog season (`Nov 2026`)
-    actual vs. predicted mean PM2.5 and holdout test RMSE across all 30 cities.
-  - `city_dashboard_overview.png` - Last 30-day actual vs. predicted trend and
-    top-6 pollutant/weather correlations for the selected city (`Lahore` by
-    default).
-  - `pakistan_air_quality_map.html` - Interactive 30-city Folium map generated
-    by Section 4 using keyless `Esri.WorldTopoMap` tiles for reliable local
-    `file://` and browser rendering.
-- `tests/`
-  - `test_project.py` - Automated verification suite validating configs,
-    notebook compilation/outputs, dataset invariants, serialized model metrics,
-    exported charts, and map tile/popup regressions.
-- `.github/workflows/ci.yml` - GitHub Actions workflow running Ruff, Pyrefly,
-  and `unittest` on Python `3.14`.
+**[Live Interactive 30-City Map (GitHub Pages)](https://asteroidcrib729.github.io/urban-aqi-prediction/)**
 
-## Verified Metrics Snapshot
+## Model Benchmarks
 
-- **Dataset:** `47,190` rows x `29` columns (`30` Pakistani cities,
-  `2022-08-05` to `2026-11-24`, `0` missing values, `12,287` smog days /
-  `26.0%`)
-- **Winter Smog Seasonality:** Winter (`Nov-Feb`) mean PM2.5 `68.18` µg/m³ vs.
-  Non-Winter (`Mar-Oct`) `36.37` µg/m³
-- **Engineered Features:** `88` leak-free city-grouped pollutant + ERA5 weather
-  features
-- **Chronological Splits:** Train `37,560` | Validation `4,710` | Test `4,710`
-- **Validation (`t+1`):** All `RMSE 14.24 | MAE 9.10 | R² 0.8076` | Winter
-  `RMSE 20.38 | MAE 13.55` | Smog `ROC-AUC 0.9487 | PR-AUC 0.8461`
-- **Test (`t+1`):** All `RMSE 13.35 | MAE 8.82 | R² 0.7723` | Winter
-  `RMSE 22.05 | MAE 15.01` | Smog `ROC-AUC 0.9372 | PR-AUC 0.8598`
+Evaluated on a leak-free chronological per-city split (`80%` Train: `37,560` |
+`10%` Validation: `4,710` | `10%` Test: `4,710`) using `88` engineered
+pollutant and meteorological features:
 
-## Python & IDE Configuration
+| Split      | All-Season RMSE | All-Season MAE | All-Season R² | Winter RMSE (`Nov–Feb`) | Winter MAE | Smog ROC-AUC (`≥55.5 µg/m³`) | Smog PR-AUC |
+| :--------- | --------------: | -------------: | ------------: | ----------------------: | ---------: | ---------------------------: | ----------: |
+| Validation | `14.24`         | `9.10`         | `0.8076`      | `20.38`                 | `13.55`    | `0.9487`                     | `0.8461`    |
+| Test       | `13.35`         | `8.82`         | `0.7723`      | `22.05`                 | `15.01`    | `0.9372`                     | `0.8598`    |
 
-This project targets the global Python `3.14.7` interpreter without requiring a
-project-local `.venv`.
+- **PM2.5 Regressor:** `LinearRegression` (non-negative clipped predictions)
+- **Smog Classifier:** `Pipeline(StandardScaler, LogisticRegression(class_weight='balanced'))`
+- **Winter Seasonality:** `Nov–Feb` averages **`68.18 µg/m³`** PM2.5 (`15,150`
+  city-days) vs. **`36.37 µg/m³`** in `Mar–Oct` (`32,040` city-days);
+  `12,287` total smog days (`26.0%`).
 
-- `.python-version` - Pins Python `3.14.7`.
-- `pyproject.toml` - Declares `requires-python = ">=3.14.7,<3.15"`, runtime
-  dependencies, optional typing stubs (`pandas-stubs`, `types-requests`,
-  `types-seaborn`), MIT license metadata, and Ruff lint settings (`E4`, `E7`,
-  `E9`, `F`, `I`).
-- `requirements.txt` - Flexible version bounds (`>=installed,<next_major` for
-  SemVer packages and `>=installed` for CalVer stubs).
-- `pyrefly.toml` - Configures Pyrefly across `**/*.py*` and `**/*.ipynb` using
-  Python `3.14` and the global/user `site-packages`.
-- `.vscode/settings.json` & `.vscode/extensions.json` - Configures VS Code for
-  system Python (`ms-python.python:system` + `pip`), bundled Pyrefly
-  (`python.languageServer: "None"`, `python.pyrefly.syncNotebooks: true`),
-  Ruff, Jupyter kernel filtering (`jupyter.excludeUserSitePackages: false`), and
-  recommended extensions (`python`, `vscode-python-envs`, `pyrefly`, `jupyter`,
-  `ruff`, `markdownlint`).
+## Visualizations
 
-## First-Time Run Checklist
+### Model Evaluation & Smog ROC Curve
 
-1. Verify Python `3.14.7` is active:
+![Model Evaluation and Smog Classifier ROC](visualizations/model_evaluation.png)
 
-   ```bash
-   python --version
-   ```
+### Winter Smog City Ranking & Per-City Holdout Error (30 Cities)
 
-2. Install runtime and typing dependencies into the global Python environment:
+![Winter Smog City Ranking and Test RMSE](visualizations/winter_smog_city_ranking.png)
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Interactive City Dashboard Overview (Default: Lahore)
 
-3. Run static checks and automated verification tests:
+![Lahore 30-Day Forecast and Top Correlations](visualizations/city_dashboard_overview.png)
 
-   ```bash
-   pyrefly check
-   python -m unittest discover -s tests -v
-   ```
+> Explore the live 30-city Folium map (`Esri.WorldTopoMap`) directly on
+> [GitHub Pages](https://asteroidcrib729.github.io/urban-aqi-prediction/) or
+> open `visualizations/pakistan_air_quality_map.html` locally.
 
-4. Open and run `urban-aqi-prediction.ipynb` in VS Code (select the Python
-   `3.14.7` kernel; set `REFRESH_DATASET = True` in Cell 1 to re-fetch from
-   Open-Meteo) or via standalone Jupyter:
+<details>
+<summary><strong>Exploratory Data Analysis & PACF Charts</strong></summary>
 
-   ```bash
-   pip install notebook
-   jupyter notebook urban-aqi-prediction.ipynb
-   ```
+![EDA Overview: Pollutant/Weather Correlations, AQI Categories, and Top 12 Cities](visualizations/eda_overview.png)
 
-## Troubleshooting
+![Partial Autocorrelation for Lahore PM2.5 and PM10](visualizations/lahore_pacf.png)
 
-- **Missing packages in Jupyter kernel:** Confirm VS Code selects the Python
-  `3.14.7` interpreter configured in `.vscode/settings.json` and that
-  `jupyter.excludeUserSitePackages` remains `false`.
-- **Map tiles failing locally:** `visualizations/pakistan_air_quality_map.html`
-  uses `Esri.WorldTopoMap` instead of OpenStreetMap/CARTO so tiles load cleanly
-  over `file://` without `Referer` errors or API-key watermarks.
-- **Pyrefly cannot find third-party packages:** Ensure `pyrefly.toml`
-  `python-interpreter-path` and `site-package-path` match your local Python
-  `3.14` installation paths (or pass `--python-interpreter-path` and
-  `--site-packages-path` in CI).
+</details>
+
+## Methodology & Data Pipeline
+
+- **Dataset (`dataset/pakistan_air_quality_daily.csv`):** `47,190` rows × `29`
+  columns (`2022-08-05` to `2026-11-24`, `30` cities across Punjab, Sindh,
+  Khyber Pakhtunkhwa, Balochistan, ICT, Azad Kashmir, and Gilgit-Baltistan;
+  `0` missing values). Sourced from Open-Meteo
+  [CAMS Air Quality](https://open-meteo.com/en/docs/air-quality-api) and
+  [ERA5 Historical Weather](https://open-meteo.com/en/docs/historical-weather-api).
+- **Integrated Acquisition & Edge-Case Validation:** Section 1 of
+  `urban-aqi-prediction.ipynb` handles batched Open-Meteo fetching (when the
+  CSV is missing, corrupt, or `REFRESH_DATASET = True`), HTTP `429`/`5xx`
+  retry/backoff, schema/date/null/bound validation (`DatasetValidationError`),
+  atomic CSV persistence, and offline cache fallback — no standalone scripts.
+- **Leak-Free Feature Engineering (`88` features):** Strictly `city_id`-grouped
+  lag (`1, 2, 3` days) and rolling (`3, 7` days) features across CAMS
+  pollutants/AOD and ERA5 weather (`temp_mean`, `temp_min`, `temp_range`,
+  `dew_point_spread`, `humidity_mean`, `wind_speed_mean`, `pressure_mean`,
+  `precip_sum`, `cloud_cover_mean`), excluding target-derived AQI labels.
+
+## Quickstart
+
+```bash
+python --version   # Targets global Python 3.14.7
+pip install -r requirements.txt
+pyrefly check
+python -m unittest discover -s tests -v
+jupyter notebook urban-aqi-prediction.ipynb
+```
+
+<details>
+<summary><strong>Project Structure, IDE Configuration & Troubleshooting</strong></summary>
+
+- `urban-aqi-prediction.ipynb` — End-to-end acquisition, EDA, modeling, and
+  `ipywidgets` + `folium` dashboard.
+- `dataset/pakistan_air_quality_daily.csv` — Daily 30-city CAMS + ERA5 dataset.
+- `model/pakistan_aqi_smog_models.pkl` — Serialized `pm25_model`,
+  `smog_classifier`, `feature_columns`, `city_map`, and `smog_threshold_ugm3`.
+- `visualizations/` — Exported PNG charts and interactive HTML map.
+- `tests/test_project.py` — Automated `unittest` validation suite.
+- `.github/` — CI, CodeQL, Dependency Review, Security Audit (`pip-audit`,
+  Bandit, Gitleaks), GitHub Pages deployment, Dependabot, CODEOWNERS, PR
+  template, and issue forms.
+- `.editorconfig`, `.python-version`, `pyproject.toml`, `requirements.txt`,
+  `pyrefly.toml`, `.vscode/` — Workspace formatting, Python `3.14.7`, Ruff,
+  and Pyrefly setup.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for full VS Code, Pyrefly, Jupyter
+kernel, and troubleshooting instructions.
+
+</details>
+
+## Security & Governance
+
+- Report vulnerabilities privately per [SECURITY.md](SECURITY.md).
+- Community expectations are documented in
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Release history is tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
